@@ -474,6 +474,9 @@ class RedOpsApp {
                 this.initializeVulnsPageFeatures();
                 break;
             case 'recon':
+                this.initializeToolPages(section);
+                this.initializeOSINTTools();
+                break;
             case 'web':
                 this.initializeToolPages(section);
                 break;
@@ -489,9 +492,9 @@ class RedOpsApp {
                 const tool = document.getElementById('bulk-tool').value;
                 if (targets && tool) {
                     const targetList = targets.split('\n').filter(t => t.trim());
-                    this.showNotification(`${targetList.length} hedef için ${tool} taraması başlatılacak`, 'info');
+                    this.showNotification(`Starting ${tool} scan for ${targetList.length} targets`, 'info');
                 } else {
-                    this.showNotification('Hedef listesi ve araç seçin', 'error');
+                    this.showNotification('Select target list and tool', 'error');
                 }
             };
         }
@@ -506,9 +509,9 @@ class RedOpsApp {
                 const time = document.getElementById('schedule-time').value;
                 
                 if (target && tool && frequency && time) {
-                    this.showNotification(`Zamanlanmış tarama eklendi: ${tool} - ${target} (${frequency} ${time})`, 'success');
+                    this.showNotification(`Scheduled scan added: ${tool} - ${target} (${frequency} ${time})`, 'success');
                 } else {
-                    this.showNotification('Tüm alanları doldurun', 'error');
+                    this.showNotification('Fill in all fields', 'error');
                 }
             };
         }
@@ -526,8 +529,8 @@ class RedOpsApp {
         
         if (resetBtn) {
             resetBtn.onclick = () => {
-                if (confirm('Tüm ayarları varsayılana sıfırlamak istediğinizden emin misiniz?')) {
-                    this.showNotification('Ayarlar sıfırlandı', 'info');
+                if (confirm('Are you sure you want to reset all settings to default?')) {
+                    this.showNotification('Settings reset', 'info');
                 }
             };
         }
@@ -539,7 +542,7 @@ class RedOpsApp {
             searchBtn.onclick = () => {
                 const query = document.getElementById('cve-search-input').value.trim();
                 if (query) {
-                    this.showNotification(`CVE araması yapılıyor: ${query}`, 'info');
+                    this.showNotification(`Searching CVE: ${query}`, 'info');
                     // Simulate search results
                     setTimeout(() => {
                         document.getElementById('cve-results').innerHTML = `
@@ -1380,6 +1383,311 @@ class RedOpsApp {
                     setTimeout(() => notification.remove(), 300);
                 }
             }, duration);
+        }
+    }
+
+    initializeOSINTTools() {
+        console.log('Initializing OSINT tools...');
+        
+        // Email Discovery
+        this.initializeEmailDiscovery();
+        
+        // Social Media Discovery
+        this.initializeSocialMediaDiscovery();
+        
+        // SSL Certificate Info
+        this.initializeSSLCertificateInfo();
+        
+        // WHOIS Lookup
+        this.initializeWHOISLookup();
+        
+        console.log('OSINT tools initialization completed');
+    }
+
+    initializeEmailDiscovery() {
+        console.log('Initializing email discovery...');
+        // Find elements by their IDs
+        const domainInput = document.getElementById('email-domain');
+        const searchBtn = document.getElementById('email-search-btn');
+        
+        if (!domainInput || !searchBtn) {
+            console.log('Email discovery elements not found:', {
+                domainInput: !!domainInput,
+                searchBtn: !!searchBtn
+            });
+            return;
+        }
+        
+        const emailForm = domainInput.closest('.osint-card');
+        const resultsContainer = emailForm.querySelector('.osint-results');
+        
+        console.log('Email discovery elements found:', {
+            domainInput: !!domainInput,
+            searchBtn: !!searchBtn,
+            emailForm: !!emailForm,
+            resultsContainer: !!resultsContainer
+        });
+        
+        if (searchBtn && domainInput) {
+            searchBtn.onclick = async () => {
+                const domain = domainInput.value.trim();
+                if (!domain) {
+                    this.showNotification('Enter domain address', 'error');
+                    return;
+                }
+                
+                try {
+                    searchBtn.disabled = true;
+                    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aranıyor...';
+                    
+                    const response = await fetch('/api/osint/email-discovery', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ domain: domain })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        resultsContainer.innerHTML = data.emails.map(email => 
+                            `<div class="result-item">${email}</div>`
+                        ).join('');
+                        this.showNotification(`${data.count} email addresses found`, 'success');
+                    } else {
+                        throw new Error(data.detail || 'Email discovery failed');
+                    }
+                } catch (error) {
+                    console.error('Email discovery error:', error);
+                    this.showNotification('Error occurred during email discovery', 'error');
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 'Search';
+                }
+            };
+        }
+    }
+
+    initializeSocialMediaDiscovery() {
+        // Find the social media card by looking for the social-links class
+        const socialCard = document.querySelector('.osint-card .social-links')?.closest('.osint-card');
+        if (!socialCard) return;
+        
+        // Add input field for target
+        const socialLinks = socialCard.querySelector('.social-links');
+        if (socialLinks) {
+            const inputContainer = document.createElement('div');
+            inputContainer.className = 'osint-form';
+            inputContainer.innerHTML = `
+                <input type="text" placeholder="Organizasyon adı veya domain" id="social-target">
+                <button class="btn-secondary" id="social-search-btn">Ara</button>
+            `;
+            socialLinks.parentNode.insertBefore(inputContainer, socialLinks);
+            
+            const searchBtn = document.getElementById('social-search-btn');
+            const targetInput = document.getElementById('social-target');
+            
+            searchBtn.onclick = async () => {
+                const target = targetInput.value.trim();
+                if (!target) {
+                    this.showNotification('Hedef girin', 'error');
+                    return;
+                }
+                
+                try {
+                    searchBtn.disabled = true;
+                    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Aranıyor...';
+                    
+                    const response = await fetch('/api/osint/social-media', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ target: target })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        socialLinks.innerHTML = data.profiles.map(profile => {
+                            const iconClass = profile.platform.toLowerCase() === 'linkedin' ? 'fab fa-linkedin' :
+                                            profile.platform.toLowerCase() === 'twitter' ? 'fab fa-twitter' :
+                                            profile.platform.toLowerCase() === 'github' ? 'fab fa-github' :
+                                            profile.platform.toLowerCase() === 'instagram' ? 'fab fa-instagram' : 'fas fa-globe';
+                            
+                            return `<a href="${profile.url}" target="_blank" class="social-link ${profile.found ? 'found' : 'not-found'}">
+                                <i class="${iconClass}"></i> ${profile.platform}
+                                ${profile.found ? '<i class="fas fa-check"></i>' : '<i class="fas fa-times"></i>'}
+                            </a>`;
+                        }).join('');
+                        this.showNotification('Sosyal medya profilleri güncellendi', 'success');
+                    } else {
+                        throw new Error(data.detail || 'Sosyal medya keşfi başarısız');
+                    }
+                } catch (error) {
+                    console.error('Social media discovery error:', error);
+                    this.showNotification('Sosyal medya keşfi sırasında hata oluştu', 'error');
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 'Search';
+                }
+            };
+        }
+    }
+
+    initializeSSLCertificateInfo() {
+        // Find the SSL card by looking for the ssl-info class
+        const sslCard = document.querySelector('.osint-card .ssl-info')?.closest('.osint-card');
+        if (!sslCard) return;
+        
+        // Add input field for domain
+        const sslInfo = sslCard.querySelector('.ssl-info');
+        if (sslInfo) {
+            const inputContainer = document.createElement('div');
+            inputContainer.className = 'osint-form';
+            inputContainer.innerHTML = `
+                <input type="text" placeholder="Domain adresi" id="ssl-domain">
+                <button class="btn-secondary" id="ssl-search-btn">Sertifika Bilgisi Al</button>
+            `;
+            sslInfo.parentNode.insertBefore(inputContainer, sslInfo);
+            
+            const searchBtn = document.getElementById('ssl-search-btn');
+            const domainInput = document.getElementById('ssl-domain');
+            
+            searchBtn.onclick = async () => {
+                const domain = domainInput.value.trim();
+                if (!domain) {
+                    this.showNotification('Enter domain address', 'error');
+                    return;
+                }
+                
+                try {
+                    searchBtn.disabled = true;
+                    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Alınıyor...';
+                    
+                    const response = await fetch('/api/osint/ssl-info', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ domain: domain })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        sslInfo.innerHTML = `
+                            <div class="ssl-item">
+                                <span class="ssl-label">Issuer:</span>
+                                <span class="ssl-value">${data.issuer}</span>
+                            </div>
+                            <div class="ssl-item">
+                                <span class="ssl-label">Valid Until:</span>
+                                <span class="ssl-value">${new Date(data.valid_until).toLocaleDateString('tr-TR')}</span>
+                            </div>
+                            <div class="ssl-item">
+                                <span class="ssl-label">SANs:</span>
+                                <span class="ssl-value">${data.subject_alt_names.join(', ')}</span>
+                            </div>
+                            <div class="ssl-item">
+                                <span class="ssl-label">Key Size:</span>
+                                <span class="ssl-value">${data.key_size} bits</span>
+                            </div>
+                        `;
+                        this.showNotification('SSL sertifika bilgileri alındı', 'success');
+                    } else {
+                        throw new Error(data.detail || 'SSL bilgisi alınamadı');
+                    }
+                } catch (error) {
+                    console.error('SSL info error:', error);
+                    this.showNotification('SSL sertifika bilgisi alınırken hata oluştu', 'error');
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 'Sertifika Bilgisi Al';
+                }
+            };
+        }
+    }
+
+    initializeWHOISLookup() {
+        // Add WHOIS lookup card to OSINT section
+        const osintGrid = document.querySelector('.osint-grid');
+        if (osintGrid) {
+            const whoisCard = document.createElement('div');
+            whoisCard.className = 'osint-card';
+            whoisCard.innerHTML = `
+                <h3><i class="fas fa-search"></i> WHOIS Bilgisi</h3>
+                <div class="osint-form">
+                    <input type="text" placeholder="domain.com" id="whois-domain">
+                    <button class="btn-secondary" id="whois-search-btn">WHOIS Sorgula</button>
+                </div>
+                <div class="whois-results" id="whois-results">
+                    <div class="no-results">WHOIS sorgusu yapın</div>
+                </div>
+            `;
+            osintGrid.appendChild(whoisCard);
+            
+            const searchBtn = document.getElementById('whois-search-btn');
+            const domainInput = document.getElementById('whois-domain');
+            const resultsContainer = document.getElementById('whois-results');
+            
+            searchBtn.onclick = async () => {
+                const domain = domainInput.value.trim();
+                if (!domain) {
+                    this.showNotification('Enter domain address', 'error');
+                    return;
+                }
+                
+                try {
+                    searchBtn.disabled = true;
+                    searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sorgulanıyor...';
+                    
+                    const response = await fetch('/api/osint/whois', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ domain: domain })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        resultsContainer.innerHTML = `
+                            <div class="whois-item">
+                                <span class="whois-label">Registrar:</span>
+                                <span class="whois-value">${data.registrar}</span>
+                            </div>
+                            <div class="whois-item">
+                                <span class="whois-label">Creation Date:</span>
+                                <span class="whois-value">${new Date(data.creation_date).toLocaleDateString('tr-TR')}</span>
+                            </div>
+                            <div class="whois-item">
+                                <span class="whois-label">Expiration Date:</span>
+                                <span class="whois-value">${new Date(data.expiration_date).toLocaleDateString('tr-TR')}</span>
+                            </div>
+                            <div class="whois-item">
+                                <span class="whois-label">Name Servers:</span>
+                                <span class="whois-value">${data.name_servers.join(', ')}</span>
+                            </div>
+                            <div class="whois-item">
+                                <span class="whois-label">Registrant:</span>
+                                <span class="whois-value">${data.registrant.name} (${data.registrant.country})</span>
+                            </div>
+                        `;
+                        this.showNotification('WHOIS bilgileri alındı', 'success');
+                    } else {
+                        throw new Error(data.detail || 'WHOIS sorgusu başarısız');
+                    }
+                } catch (error) {
+                    console.error('WHOIS lookup error:', error);
+                    this.showNotification('WHOIS sorgusu sırasında hata oluştu', 'error');
+                } finally {
+                    searchBtn.disabled = false;
+                    searchBtn.innerHTML = 'WHOIS Sorgula';
+                }
+            };
         }
     }
 }

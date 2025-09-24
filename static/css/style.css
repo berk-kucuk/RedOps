@@ -1328,3 +1328,218 @@ body::before {
 }
 
 .widget p, .header-item, .cookie-item, .request-item, .exploit-details, .intel-feeds, .payload-item { word-break: break-word; }
+
+/* OSINT Tools Styles */
+.osint-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.osint-card {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 20px;
+    transition: all 0.3s ease;
+}
+
+.osint-card:hover {
+    border-color: var(--border-accent);
+    box-shadow: var(--shadow);
+}
+
+.osint-card h3 {
+    color: var(--accent-color);
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.osint-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.osint-form input {
+    flex: 1;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 10px;
+    color: var(--text-primary);
+    font-family: inherit;
+}
+
+.osint-form input:focus {
+    outline: none;
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2);
+}
+
+.osint-form button {
+    background: var(--secondary-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 10px 15px;
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+.osint-form button:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--accent-color);
+}
+
+.osint-form button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.osint-results {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.result-item {
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.result-item:last-child {
+    margin-bottom: 0;
+}
+
+.social-links {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.social-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px;
+    background: var(--bg-tertiary);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: all 0.3s ease;
+}
+
+.social-link:hover {
+    background: var(--bg-quaternary);
+    border-color: var(--accent-color);
+}
+
+.social-link.found {
+    border-color: var(--success-color);
+}
+
+.social-link.not-found {
+    border-color: var(--error-color);
+    opacity: 0.6;
+}
+
+.social-link i:first-child {
+    margin-right: 10px;
+}
+
+.ssl-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.ssl-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.ssl-item:last-child {
+    border-bottom: none;
+}
+
+.ssl-label {
+    font-weight: bold;
+    color: var(--text-secondary);
+}
+
+.ssl-value {
+    color: var(--text-primary);
+    font-family: monospace;
+}
+
+.whois-results {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.whois-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.whois-item:last-child {
+    border-bottom: none;
+}
+
+.whois-label {
+    font-weight: bold;
+    color: var(--text-secondary);
+    min-width: 120px;
+}
+
+.whois-value {
+    color: var(--text-primary);
+    font-family: monospace;
+    text-align: right;
+    word-break: break-all;
+}
+
+.no-results {
+    text-align: center;
+    color: var(--text-secondary);
+    font-style: italic;
+    padding: 20px;
+}
+
+/* OSINT Responsive */
+@media (max-width: 768px) {
+    .osint-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .osint-form {
+        flex-direction: column;
+    }
+    
+    .ssl-item,
+    .whois-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+    }
+    
+    .whois-value {
+        text-align: left;
+    }
+}

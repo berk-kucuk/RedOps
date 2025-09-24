@@ -6,9 +6,15 @@ RedOps - Web-based Red Team Penetration Testing Platform
 import asyncio
 import json
 import uuid
+import ssl
+import socket
+import requests
+import whois
+import dns.resolver
 from datetime import datetime
 from typing import Dict, List, Optional
 from pathlib import Path
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Request, HTTPException
 from fastapi.staticfiles import StaticFiles
@@ -155,6 +161,269 @@ async def get_available_tools():
             for tool, config in executor.tool_configs.items()
         }
     }
+
+# OSINT API endpoints
+@app.post("/api/osint/email-discovery")
+async def email_discovery(request: Request):
+    """Discover email addresses for a domain"""
+    try:
+        data = await request.json()
+        domain = data.get("domain")
+        
+        if not domain:
+            raise HTTPException(status_code=400, detail="Domain is required")
+        
+        # Clean domain (remove protocol if present)
+        domain = domain.replace("http://", "").replace("https://", "").replace("www.", "")
+        
+        discovered_emails = []
+        
+        # Common email patterns to try
+        common_patterns = [
+            "admin", "contact", "support", "info", "sales", "help", "webmaster",
+            "postmaster", "hostmaster", "noreply", "no-reply", "marketing",
+            "security", "abuse", "billing", "accounts", "hr", "jobs"
+        ]
+        
+        # Try to find MX records first
+        try:
+            mx_records = dns.resolver.resolve(domain, 'MX')
+            if mx_records:
+                # Domain has email capability, try common patterns
+                for pattern in common_patterns:
+                    email = f"{pattern}@{domain}"
+                    discovered_emails.append(email)
+        except:
+            # If MX lookup fails, still try common patterns
+            for pattern in common_patterns:
+                email = f"{pattern}@{domain}"
+                discovered_emails.append(email)
+        
+        # Try to get additional emails from common sources
+        try:
+            # Check robots.txt for email addresses
+            robots_url = f"https://{domain}/robots.txt"
+            response = requests.get(robots_url, timeout=5)
+            if response.status_code == 200:
+                content = response.text.lower()
+                # Look for email patterns in robots.txt
+                import re
+                email_pattern = r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b'
+                found_emails = re.findall(email_pattern, content)
+                for email in found_emails:
+                    if domain in email.lower() and email not in discovered_emails:
+                        discovered_emails.append(email)
+        except:
+            pass
+        
+        return {
+            "domain": domain,
+            "emails": discovered_emails[:10],  # Limit to 10 results
+            "count": len(discovered_emails[:10]),
+            "timestamp": datetime.now().isoformat(),
+            "note": "Results include common email patterns and emails found in robots.txt"
+        }
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/osint/ssl-info")
+async def ssl_info(request: Request):
+    """Get SSL certificate information for a domain"""
+    try:
+        data = await request.json()
+        domain = data.get("domain")
+        
+        if not domain:
+            raise HTTPException(status_code=400, detail="Domain is required")
+        
+        # Clean domain
+        domain = domain.replace("http://", "").replace("https://", "").replace("www.", "")
+        
+        # Get SSL certificate information
+        try:
+            # Create SSL context
+            context = ssl.create_default_context()
+            
+            # Connect to the domain
+            with socket.create_connection((domain, 443), timeout=10) as sock:
+                with context.wrap_socket(sock, server_hostname=domain) as ssock:
+                    cert = ssock.getpeercert()
+                    
+                    # Parse certificate information
+                    ssl_info = {
+                        "domain": domain,
+                        "issuer": str(cert.get('issuer', 'Unknown')),
+                        "valid_from": cert.get('notBefore', 'Unknown'),
+                        "valid_until": cert.get('notAfter', 'Unknown'),
+                        "subject_alt_names": [],
+                        "signature_algorithm": cert.get('signatureAlgorithm', 'Unknown'),
+                        "key_size": "Unknown",  # Not directly available from cert
+                        "serial_number": cert.get('serialNumber', 'Unknown'),
+                        "version": cert.get('version', 'Unknown'),
+                        "timestamp": datetime.now().isoformat()
+                    }
+                    
+                    # Extract SANs
+                    for ext in cert.get('subjectAltName', []):
+                        if ext[0] == 'DNS':
+                            ssl_info['subject_alt_names'].append(ext[1])
+                    
+                    # If no SANs, add the main domain
+                    if not ssl_info['subject_alt_names']:
+                        ssl_info['subject_alt_names'] = [domain]
+                    
+                    return ssl_info
+                    
+        except Exception as ssl_error:
+            return {
+                "domain": domain,
+                "error": f"SSL certificate not found or error: {str(ssl_error)}",
+                "timestamp": datetime.now().isoformat()
+            }
+            
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/osint/social-media")
+async def social_media_discovery(request: Request):
+    """Discover social media profiles for a domain or organization"""
+    try:
+        data = await request.json()
+        target = data.get("target")
+        
+        if not target:
+            raise HTTPException(status_code=400, detail="Target is required")
+        
+        # Clean target (remove domain extensions, spaces, etc.)
+        clean_target = target.replace(" ", "").replace(".com", "").replace(".org", "").replace(".net", "")
+        
+        social_profiles = {
+            "target": target,
+            "profiles": [],
+            "timestamp": datetime.now().isoformat()
+        }
+        
+        # Define social media platforms to check
+        platforms = [
+            {
+                "name": "LinkedIn",
+                "url": f"https://linkedin.com/company/{clean_target}",
+                "check_url": f"https://linkedin.com/company/{clean_target}"
+            },
+            {
+                "name": "Twitter",
+                "url": f"https://twitter.com/{clean_target}",
+                "check_url": f"https://twitter.com/{clean_target}"
+            },
+            {
+                "name": "GitHub",
+                "url": f"https://github.com/{clean_target}",
+                "check_url": f"https://github.com/{clean_target}"
+            },
+            {
+                "name": "Instagram",
+                "url": f"https://instagram.com/{clean_target}",
+                "check_url": f"https://instagram.com/{clean_target}"
+            },
+            {
+                "name": "Facebook",
+                "url": f"https://facebook.com/{clean_target}",
+                "check_url": f"https://facebook.com/{clean_target}"
+            }
+        ]
+        
+        # Check each platform
+        for platform in platforms:
+            try:
+                # Try to access the profile page
+                response = requests.get(platform["check_url"], timeout=5, allow_redirects=True)
+                
+                # Check if profile exists (different platforms have different indicators)
+                found = False
+                if platform["name"] == "LinkedIn":
+                    found = response.status_code == 200 and "linkedin.com/company" in response.url
+                elif platform["name"] == "Twitter":
+                    found = response.status_code == 200 and "twitter.com" in response.url
+                elif platform["name"] == "GitHub":
+                    found = response.status_code == 200 and "github.com" in response.url
+                elif platform["name"] == "Instagram":
+                    found = response.status_code == 200 and "instagram.com" in response.url
+                elif platform["name"] == "Facebook":
+                    found = response.status_code == 200 and "facebook.com" in response.url
+                
+                social_profiles["profiles"].append({
+                    "platform": platform["name"],
+                    "url": platform["url"],
+                    "found": found,
+                    "status_code": response.status_code
+                })
+                
+            except Exception as e:
+                # If check fails, assume not found
+                social_profiles["profiles"].append({
+                    "platform": platform["name"],
+                    "url": platform["url"],
+                    "found": False,
+                    "error": str(e)
+                })
+        
+        return social_profiles
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/api/osint/whois")
+async def whois_lookup(request: Request):
+    """Get WHOIS information for a domain"""
+    try:
+        data = await request.json()
+        domain = data.get("domain")
+        
+        if not domain:
+            raise HTTPException(status_code=400, detail="Domain is required")
+        
+        # Clean domain
+        domain = domain.replace("http://", "").replace("https://", "").replace("www.", "")
+        
+        try:
+            # Use python-whois library to get WHOIS information
+            w = whois.whois(domain)
+            
+            # Handle date fields that might be lists
+            def format_date(date_field):
+                if not date_field:
+                    return "Unknown"
+                if isinstance(date_field, list):
+                    return date_field[0].isoformat() if date_field else "Unknown"
+                return date_field.isoformat()
+            
+            whois_info = {
+                "domain": domain,
+                "registrar": w.registrar if w.registrar else "Unknown",
+                "creation_date": format_date(w.creation_date),
+                "expiration_date": format_date(w.expiration_date),
+                "updated_date": format_date(w.updated_date),
+                "name_servers": list(w.name_servers) if w.name_servers else [],
+                "registrant": {
+                    "name": w.name if w.name else "Unknown",
+                    "email": w.emails[0] if w.emails else "Unknown",
+                    "country": w.country if w.country else "Unknown",
+                    "organization": w.org if w.org else "Unknown"
+                },
+                "status": list(w.status) if w.status else [],
+                "timestamp": datetime.now().isoformat()
+            }
+            
+            return whois_info
+            
+        except Exception as whois_error:
+            return {
+                "domain": domain,
+                "error": f"WHOIS lookup failed: {str(whois_error)}",
+                "timestamp": datetime.now().isoformat()
+            }
+            
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 @app.websocket("/ws/{scan_id}")
 async def websocket_endpoint(websocket: WebSocket, scan_id: str):

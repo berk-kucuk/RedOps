@@ -66,12 +66,12 @@ class ToolExecutor:
             'nikto': {
                 'binary': '/usr/bin/nikto',
                 'base_args': [],
-                'timeout': 300  # Reduce timeout
+                'timeout': 600  # Reduce timeout
             },
             'nuclei': {
                 'binary': '/usr/bin/nuclei',
                 'base_args': [],
-                'timeout': 300
+                'timeout': 600
             },
             'dnsrecon': {
                 'binary': '/usr/bin/dnsrecon',
@@ -106,7 +106,7 @@ class ToolExecutor:
             'dig': {
                 'binary': '/usr/bin/dig',
                 'base_args': [],  # +json not universally available
-                'timeout': 30
+                'timeout': 40
             }
         }
     
