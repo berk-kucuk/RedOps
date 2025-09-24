@@ -1,0 +1,37 @@
+version: "3.9"
+
+services:
+  redops:
+    build: .
+    container_name: redops
+    dns:
+      - 1.1.1.1
+    ports:
+      - "8008:8000"
+    environment:
+      - PYTHONUNBUFFERED=1
+    volumes:
+      - ./results:/app/results
+      - ./templates:/app/templates:ro
+      - ./static:/app/static:ro
+    # Grant raw socket/net admin if you need certain scans; drop if not required
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    restart: unless-stopped
+    # If you need host networking for certain scanners, uncomment below (and remove ports):
+    # network_mode: host
+
+    # Healthcheck for FastAPI
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  results:
+    driver: local
+
+

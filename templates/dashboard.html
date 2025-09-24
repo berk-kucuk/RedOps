@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedOps - Red Team Platform</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">
+                <i class="fas fa-shield-alt"></i>
+                <h1>RedOps</h1>
+            </div>
+            
+        </header>
+
+        <!-- Layout -->
+        <div class="layout">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <nav class="nav">
+                    <a class="nav-item active" href="#" data-section="dashboard"><i class="fas fa-gauge"></i> Dashboard</a>
+                    <a class="nav-item" href="#" data-section="operations"><i class="fas fa-satellite"></i> Operations</a>
+                    <a class="nav-item" href="#" data-section="recon"><i class="fas fa-binoculars"></i> Reconnaissance</a>
+                    <a class="nav-item" href="#" data-section="web"><i class="fas fa-globe"></i> Web</a>
+                    <a class="nav-item" href="#" data-section="vulns"><i class="fas fa-bug"></i> Vulnerabilities</a>
+                    <a class="nav-item" href="#" data-section="settings"><i class="fas fa-sliders"></i> Settings</a>
+                </nav>
+                <div class="sidebar-footer">
+                    <span class="version">v0.1.0</span>
+                </div>
+            </aside>
+
+            <!-- Content -->
+            <div class="content">
+                <!-- Dashboard Page -->
+                <div id="dashboard-page" class="page active">
+                    <!-- KPI Cards -->
+                    <section class="kpi-grid">
+                        <div class="kpi-card">
+                            <div class="kpi-title"><i class="fas fa-list-ul"></i> Total</div>
+                            <div class="kpi-value" id="kpi-total">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title"><i class="fas fa-spinner"></i> Running</div>
+                            <div class="kpi-value" id="kpi-running">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title"><i class="fas fa-check-circle"></i> Completed</div>
+                            <div class="kpi-value" id="kpi-completed">0</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-title"><i class="fas fa-xmark-circle"></i> Failed</div>
+                            <div class="kpi-value" id="kpi-failed">0</div>
+                        </div>
+                    </section>
+
+                <!-- Quick Actions -->
+                <section class="quick-actions">
+                    <h2><i class="fas fa-bolt"></i> Quick Actions</h2>
+                    <div class="actions-grid">
+                        <button class="btn-secondary quick-action" data-preset="nmap-fast"><i class="fas fa-gauge-high"></i> Nmap Quick Scan</button>
+                        <button class="btn-secondary quick-action" data-preset="nmap-full"><i class="fas fa-network-wired"></i> Nmap Full Port</button>
+                        <button class="btn-secondary quick-action" data-preset="nikto-quick"><i class="fas fa-spider"></i> Nikto Quick</button>
+                        <button class="btn-secondary quick-action" data-preset="nuclei-critical"><i class="fas fa-fire"></i> Nuclei Critical</button>
+                        <button class="btn-danger" id="clear-scans-btn"><i class="fas fa-trash"></i> Clear History</button>
+                    </div>
+                </section>
+
+                <!-- Main Content -->
+                <main class="main-content">
+                    <!-- Control Panel -->
+                    <section class="control-panel">
+                <h2><i class="fas fa-crosshairs"></i> Target Selection</h2>
+                
+                <form id="scan-form" class="scan-form">
+                    <div class="form-group">
+                        <label for="tool-select">Tool Selection</label>
+                        <select id="tool-select" name="tool" required>
+                            <option value="">Select tool...</option>
+                            <optgroup label="Port & Network">
+                                <option value="nmap">Nmap - Port Scanning</option>
+                            </optgroup>
+                            <optgroup label="Web Security">
+                                <option value="nikto">Nikto - Web Security Scanning</option>
+                                <option value="nuclei">Nuclei - Vulnerability Scanning</option>
+                                <option value="whatweb">WhatWeb - Technology Detection</option>
+                                <option value="httpx">httpx - HTTP Probe</option>
+                                <option value="ffuf">ffuf - Web Fuzzing</option>
+                            </optgroup>
+                            <optgroup label="DNS & Domain">
+                                <option value="dnsrecon">dnsrecon - DNS Reconnaissance</option>
+                                <option value="dnsenum">dnsenum - DNS Enumeration</option>
+                                <option value="dig">dig - DNS Queries</option>
+                                <option value="subfinder">subfinder - Subdomain Discovery</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="target-input">Target</label>
+                        <input type="text" id="target-input" name="target" 
+                               placeholder="e.g: 192.168.1.1, example.com, 192.168.1.0/24" required>
+                    </div>
+
+                    <!-- Tool-specific options -->
+                    <div id="nmap-options" class="tool-options" style="display: none;">
+                        <h3>Nmap Options</h3>
+                        
+                        <!-- Quick Presets -->
+                        <div class="preset-buttons">
+                            <button type="button" class="btn-preset" data-preset="nmap-basic">Basic Scan</button>
+                            <button type="button" class="btn-preset" data-preset="nmap-aggressive">Aggressive Scan</button>
+                            <button type="button" class="btn-preset" data-preset="nmap-stealth">Stealth Scan</button>
+                            <button type="button" class="btn-preset" data-preset="nmap-service">Service Detection</button>
+                        </div>
+                        
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-tcp" value="-sT"> TCP Connect (-sT) [Recommended]
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-syn" value="-sS"> SYN Scan (-sS) [Root Required]
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-udp" value="-sU"> UDP Scan (-sU)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-os" value="-O"> OS Detection (-O)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-version" value="-sV"> Version Detection (-sV)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-scripts" value="-sC"> Default Scripts (-sC)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-aggressive" value="-A"> Aggressive (-A)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-fast" value="-F"> Fast Scan (-F)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nmap-ping-skip" value="-Pn"> Skip Ping (-Pn)
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nmap-ports">Port Range:</label>
+                            <input type="text" id="nmap-ports" name="nmap-ports" placeholder="e.g: 1-1000, 80,443,8080">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nmap-timing">Timing Template:</label>
+                            <select id="nmap-timing" name="nmap-timing">
+                                <option value="">Default</option>
+                                <option value="-T0">Paranoid (T0)</option>
+                                <option value="-T1">Sneaky (T1)</option>
+                                <option value="-T2">Polite (T2)</option>
+                                <option value="-T3">Normal (T3)</option>
+                                <option value="-T4">Aggressive (T4)</option>
+                                <option value="-T5">Insane (T5)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="nikto-options" class="tool-options" style="display: none;">
+                        <h3>Nikto Options</h3>
+                        
+                        <div class="preset-buttons">
+                            <button type="button" class="btn-preset" data-preset="nikto-basic">Basic Scan</button>
+                            <button type="button" class="btn-preset" data-preset="nikto-ssl">SSL Scan</button>
+                            <button type="button" class="btn-preset" data-preset="nikto-stealth">Stealth Scan</button>
+                        </div>
+                        
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nikto-ssl" value="-ssl"> SSL/TLS Support
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nikto-evasion" value="-evasion"> Evasion Techniques
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nikto-no404" value="-no404"> Disable 404 Checks
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nikto-cookies" value="-usecookies"> Use Cookies
+                            </label>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nikto-port">Port:</label>
+                            <input type="text" id="nikto-port" name="nikto-port" placeholder="e.g: 80, 443, 8080">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nikto-timeout">Timeout (seconds):</label>
+                            <input type="number" id="nikto-timeout" name="nikto-timeout" value="10" min="1" max="300">
+                        </div>
+                    </div>
+
+                    <div id="nuclei-options" class="tool-options" style="display: none;">
+                        <h3>Nuclei Options</h3>
+                        
+                        <div class="preset-buttons">
+                            <button type="button" class="btn-preset" data-preset="nuclei-critical">Critical Only</button>
+                            <button type="button" class="btn-preset" data-preset="nuclei-high">High & Critical</button>
+                            <button type="button" class="btn-preset" data-preset="nuclei-web">Web Vulns</button>
+                            <button type="button" class="btn-preset" data-preset="nuclei-network">Network Vulns</button>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nuclei-severity">Severity Level:</label>
+                            <select id="nuclei-severity" name="nuclei-severity">
+                                <option value="">All</option>
+                                <option value="critical">Critical</option>
+                                <option value="high">High</option>
+                                <option value="medium">Medium</option>
+                                <option value="low">Low</option>
+                                <option value="info">Info</option>
+                                <option value="critical,high">Critical & High</option>
+                                <option value="critical,high,medium">Critical, High & Medium</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="nuclei-tags">Tags (comma separated):</label>
+                            <input type="text" id="nuclei-tags" name="nuclei-tags" placeholder="e.g: xss,sqli,rce,cve">
+                        </div>
+                        
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nuclei-rate-limit" value="-rl 150"> Rate Limit (150/s)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nuclei-bulk-size" value="-bs 25"> Bulk Size (25)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nuclei-timeout" value="-timeout 5"> Timeout (5s)
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="nuclei-retries" value="-retries 1"> Retries (1)
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="dnsrecon-options" class="tool-options" style="display: none;">
+                        <h3>dnsrecon Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="dnsrecon-axfr" value="-t axfr"> Zone Transfer
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="dnsrecon-brute" value="-t brt"> Subdomain Brute
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="dnsenum-options" class="tool-options" style="display: none;">
+                        <h3>dnsenum Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="dnsenum-enum" value="--enum"> All Records
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="subfinder-options" class="tool-options" style="display: none;">
+                        <h3>subfinder Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="subfinder-silent" value="-silent"> Silent Mode
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="subfinder-recursive" value="-recursive"> Recursive
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="whatweb-options" class="tool-options" style="display: none;">
+                        <h3>WhatWeb Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="whatweb-aggression" value="-a 3"> Aggressive Mode
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="httpx-options" class="tool-options" style="display: none;">
+                        <h3>httpx Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="httpx-title" value="-title"> Page Title
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="httpx-status" value="-status-code"> Status Code
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="ffuf-options" class="tool-options" style="display: none;">
+                        <h3>ffuf Options</h3>
+                        <div class="form-group">
+                            <label for="ffuf-wordlist">Wordlist:</label>
+                            <input type="text" id="ffuf-wordlist" name="ffuf-wordlist" placeholder="/path/to/wordlist.txt">
+                        </div>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="ffuf-mc" value="-mc 200,403"> Match Codes
+                            </label>
+                        </div>
+                    </div>
+
+                    <div id="dig-options" class="tool-options" style="display: none;">
+                        <h3>dig Options</h3>
+                        <div class="options-grid">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="dig-short" value="+short"> Short Output
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="dig-trace" value="+trace"> Trace
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-primary" id="start-scan-btn">
+                        <i class="fas fa-play"></i> Start Scan
+                    </button>
+                </form>
+            </section>
+
+            <!-- Active Scans -->
+            <section class="active-scans">
+                <h2><i class="fas fa-satellite"></i> Active Scans</h2>
+                <div id="active-scans-list" class="scans-list">
+                    <div class="no-scans">
+                        <i class="fas fa-info-circle"></i>
+                        <p>No active scans yet</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Scan Results -->
+            <section class="scan-results">
+                <h2><i class="fas fa-chart-line"></i> Scan Results</h2>
+                <div id="results-list" class="results-list">
+                    <div class="no-results">
+                        <i class="fas fa-info-circle"></i>
+                        <p>No completed scans yet</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History -->
+            <section class="history">
+                <h2><i class="fas fa-clock-rotate-left"></i> History</h2>
+                <div class="history-filters">
+                    <input type="text" id="history-search" placeholder="Search: target or tool...">
+                    <select id="history-status">
+                        <option value="">Status: All</option>
+                        <option value="pending">Pending</option>
+                        <option value="running">Running</option>
+                        <option value="completed">Completed</option>
+                        <option value="failed">Failed</option>
+                    </select>
+                </div>
+                <div class="table-wrapper">
+                    <table class="history-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tool</th>
+                                <th>Target</th>
+                                <th>Status</th>
+                                <th>Started</th>
+                                <th>Finished</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-tbody">
+                            <!-- Filled by JS -->
+                        </tbody>
+                    </table>
+                </div>
+                            </section>
+                    </main>
+
+                        <!-- Additional Dashboard Widgets -->
+                        <section class="dashboard-widgets">
+                            <div class="widget-grid">
+                                <!-- Recent Activity Widget -->
+                                <div class="widget">
+                                    <h3><i class="fas fa-history"></i> Son Aktiviteler</h3>
+                                    <div class="activity-list" id="recent-activity">
+                                        <div class="activity-item">
+                                            <div class="activity-icon"><i class="fas fa-play"></i></div>
+                                            <div class="activity-content">
+                                                <div class="activity-title">Nmap tarama başlatıldı</div>
+                                                <div class="activity-time">2 dakika önce</div>
+                                            </div>
+                                        </div>
+                                        <div class="activity-item">
+                                            <div class="activity-icon"><i class="fas fa-check"></i></div>
+                                            <div class="activity-content">
+                                                <div class="activity-title">Nuclei tarama tamamlandı</div>
+                                                <div class="activity-time">15 dakika önce</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- System Status Widget -->
+                                <div class="widget">
+                                    <h3><i class="fas fa-server"></i> Sistem Durumu</h3>
+                                    <div class="status-grid">
+                                        <div class="status-item">
+                                            <span class="status-label">CPU</span>
+                                            <div class="status-bar">
+                                                <div class="status-fill" style="width: 45%"></div>
+                                            </div>
+                                            <span class="status-value">45%</span>
+                                        </div>
+                                        <div class="status-item">
+                                            <span class="status-label">RAM</span>
+                                            <div class="status-bar">
+                                                <div class="status-fill" style="width: 62%"></div>
+                                            </div>
+                                            <span class="status-value">62%</span>
+                                        </div>
+                                        <div class="status-item">
+                                            <span class="status-label">Disk</span>
+                                            <div class="status-bar">
+                                                <div class="status-fill" style="width: 28%"></div>
+                                            </div>
+                                            <span class="status-value">28%</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Top Targets Widget -->
+                                <div class="widget">
+                                    <h3><i class="fas fa-bullseye"></i> En Çok Taranan Hedefler</h3>
+                                    <div class="targets-list">
+                                        <div class="target-item">
+                                            <span class="target-name">example.com</span>
+                                            <span class="target-count">15 tarama</span>
+                                        </div>
+                                        <div class="target-item">
+                                            <span class="target-name">192.168.1.0/24</span>
+                                            <span class="target-count">12 tarama</span>
+                                        </div>
+                                        <div class="target-item">
+                                            <span class="target-name">test.local</span>
+                                            <span class="target-count">8 tarama</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Threat Level Widget -->
+                                <div class="widget">
+                                    <h3><i class="fas fa-shield-virus"></i> Tehdit Seviyesi</h3>
+                                    <div class="threat-meter">
+                                        <div class="threat-circle">
+                                            <div class="threat-value">ORTA</div>
+                                        </div>
+                                        <div class="threat-details">
+                                            <div class="threat-stat">
+                                                <span class="threat-label">Critical:</span>
+                                                <span class="threat-number">2</span>
+                                            </div>
+                                            <div class="threat-stat">
+                                                <span class="threat-label">High:</span>
+                                                <span class="threat-number">5</span>
+                                            </div>
+                                            <div class="threat-stat">
+                                                <span class="threat-label">Medium:</span>
+                                                <span class="threat-number">12</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Operations Page -->
+                <div id="operations-page" class="page">
+                    <div class="page-header">
+                        <h1><i class="fas fa-satellite"></i> Operasyon Merkezi</h1>
+                        <p>Gelişmiş tarama yönetimi ve operasyonel kontrol</p>
+                    </div>
+                    
+                    <div class="operations-grid">
+                        <section class="bulk-operations">
+                            <h2><i class="fas fa-layer-group"></i> Toplu Operasyonlar</h2>
+                            <div class="bulk-form">
+                                <textarea id="bulk-targets" placeholder="Hedefleri satır satır girin:&#10;192.168.1.1&#10;example.com&#10;10.0.0.0/24"></textarea>
+                                <div class="bulk-controls">
+                                    <select id="bulk-tool">
+                                        <option value="nmap">Nmap Tarama</option>
+                                        <option value="nuclei">Nuclei Tarama</option>
+                                        <option value="subfinder">Subdomain Keşfi</option>
+                                    </select>
+                                    <button class="btn-primary" id="start-bulk-scan">
+                                        <i class="fas fa-rocket"></i> Toplu Tarama Başlat
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="scheduled-scans">
+                            <h2><i class="fas fa-clock"></i> Zamanlanmış Taramalar</h2>
+                            <div class="schedule-form">
+                                <div class="form-row">
+                                    <input type="text" placeholder="Hedef" id="schedule-target">
+                                    <select id="schedule-tool">
+                                        <option value="nmap">Nmap</option>
+                                        <option value="nuclei">Nuclei</option>
+                                    </select>
+                                </div>
+                                <div class="form-row">
+                                    <select id="schedule-frequency">
+                                        <option value="daily">Günlük</option>
+                                        <option value="weekly">Haftalık</option>
+                                        <option value="monthly">Aylık</option>
+                                    </select>
+                                    <input type="time" id="schedule-time" value="09:00">
+                                </div>
+                                <button class="btn-secondary" id="add-schedule">
+                                    <i class="fas fa-plus"></i> Zamanlama Ekle
+                                </button>
+                            </div>
+                            <div class="schedules-list" id="schedules-list">
+                                <div class="no-schedules">Henüz zamanlanmış tarama yok</div>
+                            </div>
+                        </section>
+
+                        <!-- Campaign Management -->
+                        <section class="campaigns">
+                            <h2><i class="fas fa-project-diagram"></i> Kampanya Yönetimi</h2>
+                            <div class="campaign-controls">
+                                <button class="btn-primary" id="new-campaign">
+                                    <i class="fas fa-plus"></i> Yeni Kampanya
+                                </button>
+                                <button class="btn-secondary" id="import-campaign">
+                                    <i class="fas fa-upload"></i> İçe Aktar
+                                </button>
+                            </div>
+                            <div class="campaigns-list">
+                                <div class="campaign-card">
+                                    <div class="campaign-header">
+                                        <h3>Web App Pentest 2024</h3>
+                                        <span class="campaign-status active">Aktif</span>
+                                    </div>
+                                    <div class="campaign-stats">
+                                        <div class="stat">
+                                            <span class="stat-value">24</span>
+                                            <span class="stat-label">Hedef</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-value">156</span>
+                                            <span class="stat-label">Tarama</span>
+                                        </div>
+                                        <div class="stat">
+                                            <span class="stat-value">12</span>
+                                            <span class="stat-label">Zafiyet</span>
+                                        </div>
+                                    </div>
+                                    <div class="campaign-progress">
+                                        <div class="progress-bar">
+                                            <div class="progress-fill" style="width: 75%"></div>
+                                        </div>
+                                        <span class="progress-text">75% Tamamlandı</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Workflow Automation -->
+                        <section class="workflows">
+                            <h2><i class="fas fa-sitemap"></i> Otomasyon İş Akışları</h2>
+                            <div class="workflow-builder">
+                                <div class="workflow-steps">
+                                    <div class="step-card">
+                                        <div class="step-number">1</div>
+                                        <div class="step-content">
+                                            <h4>Hedef Keşfi</h4>
+                                            <p>Subdomain enumeration</p>
+                                            <select class="step-tool">
+                                                <option>subfinder</option>
+                                                <option>amass</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="step-arrow">→</div>
+                                    <div class="step-card">
+                                        <div class="step-number">2</div>
+                                        <div class="step-content">
+                                            <h4>Port Tarama</h4>
+                                            <p>Open port discovery</p>
+                                            <select class="step-tool">
+                                                <option>nmap</option>
+                                                <option>masscan</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="step-arrow">→</div>
+                                    <div class="step-card">
+                                        <div class="step-number">3</div>
+                                        <div class="step-content">
+                                            <h4>Zafiyet Tarama</h4>
+                                            <p>Vulnerability assessment</p>
+                                            <select class="step-tool">
+                                                <option>nuclei</option>
+                                                <option>nikto</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="workflow-actions">
+                                    <button class="btn-primary" id="save-workflow">
+                                        <i class="fas fa-save"></i> İş Akışını Kaydet
+                                    </button>
+                                    <button class="btn-secondary" id="run-workflow">
+                                        <i class="fas fa-play"></i> Çalıştır
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Recon Page -->
+                <div id="recon-page" class="page">
+                    <div class="page-header">
+                        <h1><i class="fas fa-binoculars"></i> Keşif & İstihbarat</h1>
+                        <p>Hedef keşfi ve bilgi toplama araçları</p>
+                    </div>
+                    
+                    <div class="recon-tools">
+                        <section class="domain-recon">
+                            <h2><i class="fas fa-globe"></i> Domain Keşfi</h2>
+                            <div class="tool-grid">
+                                <div class="tool-card" data-tool="subfinder">
+                                    <div class="tool-icon"><i class="fas fa-sitemap"></i></div>
+                                    <h3>Subfinder</h3>
+                                    <p>Pasif subdomain keşfi</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="dnsrecon">
+                                    <div class="tool-icon"><i class="fas fa-dns"></i></div>
+                                    <h3>DNSRecon</h3>
+                                    <p>DNS kayıt analizi</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="amass">
+                                    <div class="tool-icon"><i class="fas fa-project-diagram"></i></div>
+                                    <h3>Amass</h3>
+                                    <p>Kapsamlı subdomain keşfi</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="network-recon">
+                            <h2><i class="fas fa-network-wired"></i> Ağ Keşfi</h2>
+                            <div class="tool-grid">
+                                <div class="tool-card" data-tool="nmap">
+                                    <div class="tool-icon"><i class="fas fa-radar"></i></div>
+                                    <h3>Nmap Discovery</h3>
+                                    <p>Host ve port keşfi</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="masscan">
+                                    <div class="tool-icon"><i class="fas fa-tachometer-alt"></i></div>
+                                    <h3>Masscan</h3>
+                                    <p>Hızlı port tarama</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- OSINT Tools -->
+                        <section class="osint-tools">
+                            <h2><i class="fas fa-search-location"></i> OSINT Araçları</h2>
+                            <div class="osint-grid">
+                                <div class="osint-card">
+                                    <h3><i class="fas fa-envelope"></i> Email Keşfi</h3>
+                                    <div class="osint-form">
+                                        <input type="text" placeholder="domain.com" id="email-domain">
+                                        <button class="btn-secondary">Ara</button>
+                                    </div>
+                                    <div class="osint-results">
+                                        <div class="result-item">admin@example.com</div>
+                                        <div class="result-item">contact@example.com</div>
+                                        <div class="result-item">support@example.com</div>
+                                    </div>
+                                </div>
+
+                                <div class="osint-card">
+                                    <h3><i class="fas fa-users"></i> Sosyal Medya</h3>
+                                    <div class="social-links">
+                                        <a href="#" class="social-link"><i class="fab fa-linkedin"></i> LinkedIn</a>
+                                        <a href="#" class="social-link"><i class="fab fa-twitter"></i> Twitter</a>
+                                        <a href="#" class="social-link"><i class="fab fa-github"></i> GitHub</a>
+                                        <a href="#" class="social-link"><i class="fab fa-instagram"></i> Instagram</a>
+                                    </div>
+                                </div>
+
+                                <div class="osint-card">
+                                    <h3><i class="fas fa-certificate"></i> SSL Sertifika</h3>
+                                    <div class="ssl-info">
+                                        <div class="ssl-item">
+                                            <span class="ssl-label">Issuer:</span>
+                                            <span class="ssl-value">Let's Encrypt</span>
+                                        </div>
+                                        <div class="ssl-item">
+                                            <span class="ssl-label">Valid Until:</span>
+                                            <span class="ssl-value">2024-12-31</span>
+                                        </div>
+                                        <div class="ssl-item">
+                                            <span class="ssl-label">SANs:</span>
+                                            <span class="ssl-value">*.example.com</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Target Intelligence -->
+                        <section class="target-intel">
+                            <h2><i class="fas fa-crosshairs"></i> Hedef İstihbaratı</h2>
+                            <div class="intel-dashboard">
+                                <div class="intel-map">
+                                    <h3>Coğrafi Dağılım</h3>
+                                    <div class="map-placeholder">
+                                        <i class="fas fa-map"></i>
+                                        <p>Hedef lokasyonları haritası</p>
+                                    </div>
+                                </div>
+                                <div class="intel-timeline">
+                                    <h3>Keşif Zaman Çizelgesi</h3>
+                                    <div class="timeline">
+                                        <div class="timeline-item">
+                                            <div class="timeline-date">10:30</div>
+                                            <div class="timeline-content">
+                                                <strong>Subdomain keşfedildi:</strong> api.example.com
+                                            </div>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <div class="timeline-date">10:15</div>
+                                            <div class="timeline-content">
+                                                <strong>Port açık:</strong> 443/tcp (HTTPS)
+                                            </div>
+                                        </div>
+                                        <div class="timeline-item">
+                                            <div class="timeline-date">10:00</div>
+                                            <div class="timeline-content">
+                                                <strong>DNS kayıt bulundu:</strong> A record
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Web Page -->
+                <div id="web-page" class="page">
+                    <div class="page-header">
+                        <h1><i class="fas fa-globe"></i> Web Güvenlik</h1>
+                        <p>Web uygulaması güvenlik testleri</p>
+                    </div>
+                    
+                    <div class="web-tools">
+                        <section class="web-scanners">
+                            <h2><i class="fas fa-spider"></i> Web Tarayıcıları</h2>
+                            <div class="tool-grid">
+                                <div class="tool-card" data-tool="nikto">
+                                    <div class="tool-icon"><i class="fas fa-bug"></i></div>
+                                    <h3>Nikto</h3>
+                                    <p>Web sunucu zafiyet tarayıcısı</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="nuclei">
+                                    <div class="tool-icon"><i class="fas fa-atom"></i></div>
+                                    <h3>Nuclei</h3>
+                                    <p>Template-based zafiyet tarayıcı</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="whatweb">
+                                    <div class="tool-icon"><i class="fas fa-fingerprint"></i></div>
+                                    <h3>WhatWeb</h3>
+                                    <p>Web teknoloji tanımlama</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="web-fuzzers">
+                            <h2><i class="fas fa-search"></i> Dizin & Dosya Keşfi</h2>
+                            <div class="tool-grid">
+                                <div class="tool-card" data-tool="ffuf">
+                                    <div class="tool-icon"><i class="fas fa-fast-forward"></i></div>
+                                    <h3>ffuf</h3>
+                                    <p>Hızlı web fuzzer</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="gobuster">
+                                    <div class="tool-icon"><i class="fas fa-folder-open"></i></div>
+                                    <h3>Gobuster</h3>
+                                    <p>Dizin/dosya brute force</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="dirsearch">
+                                    <div class="tool-icon"><i class="fas fa-search-plus"></i></div>
+                                    <h3>Dirsearch</h3>
+                                    <p>Web dizin tarayıcı</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Web Application Analysis -->
+                        <section class="webapp-analysis">
+                            <h2><i class="fas fa-microscope"></i> Web Uygulama Analizi</h2>
+                            <div class="analysis-tabs">
+                                <button class="tab-btn active" data-tab="headers">HTTP Headers</button>
+                                <button class="tab-btn" data-tab="cookies">Cookies</button>
+                                <button class="tab-btn" data-tab="forms">Forms</button>
+                                <button class="tab-btn" data-tab="js">JavaScript</button>
+                            </div>
+                            
+                            <div class="tab-content active" id="headers-tab">
+                                <div class="headers-analysis">
+                                    <div class="header-item security-good">
+                                        <i class="fas fa-check-circle"></i>
+                                        <span>X-Frame-Options: DENY</span>
+                                    </div>
+                                    <div class="header-item security-bad">
+                                        <i class="fas fa-exclamation-triangle"></i>
+                                        <span>Server: Apache/2.4.41 (Exposed Version)</span>
+                                    </div>
+                                    <div class="header-item security-warning">
+                                        <i class="fas fa-question-circle"></i>
+                                        <span>Content-Security-Policy: Missing</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="tab-content" id="cookies-tab">
+                                <div class="cookies-analysis">
+                                    <div class="cookie-item">
+                                        <strong>sessionid</strong>
+                                        <div class="cookie-flags">
+                                            <span class="flag secure">Secure</span>
+                                            <span class="flag httponly">HttpOnly</span>
+                                            <span class="flag missing">SameSite Missing</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Payload Generator -->
+                        <section class="payload-generator">
+                            <h2><i class="fas fa-code"></i> Payload Üretici</h2>
+                            <div class="payload-types">
+                                <div class="payload-category">
+                                    <h3>XSS Payloads</h3>
+                                    <div class="payload-list">
+                                        <div class="payload-item">
+                                            <code>&lt;script&gt;alert('XSS')&lt;/script&gt;</code>
+                                            <button class="copy-btn"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                        <div class="payload-item">
+                                            <code>&lt;img src=x onerror=alert(1)&gt;</code>
+                                            <button class="copy-btn"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="payload-category">
+                                    <h3>SQL Injection</h3>
+                                    <div class="payload-list">
+                                        <div class="payload-item">
+                                            <code>' OR '1'='1</code>
+                                            <button class="copy-btn"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                        <div class="payload-item">
+                                            <code>' UNION SELECT NULL--</code>
+                                            <button class="copy-btn"><i class="fas fa-copy"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Web Proxy -->
+                        <section class="web-proxy">
+                            <h2><i class="fas fa-exchange-alt"></i> Web Proxy</h2>
+                            <div class="proxy-controls">
+                                <button class="btn-primary" id="start-proxy">
+                                    <i class="fas fa-play"></i> Proxy Başlat
+                                </button>
+                                <span class="proxy-status">Port: 8080</span>
+                            </div>
+                            <div class="proxy-requests">
+                                <div class="request-item">
+                                    <span class="method GET">GET</span>
+                                    <span class="url">/api/users</span>
+                                    <span class="status">200</span>
+                                    <span class="size">1.2KB</span>
+                                </div>
+                                <div class="request-item">
+                                    <span class="method POST">POST</span>
+                                    <span class="url">/login</span>
+                                    <span class="status">302</span>
+                                    <span class="size">456B</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Vulnerabilities Page -->
+                <div id="vulns-page" class="page">
+                    <div class="page-header">
+                        <h1><i class="fas fa-bug"></i> Zafiyet Merkezi</h1>
+                        <p>CVE veritabanı ve exploit araçları</p>
+                    </div>
+                    
+                    <div class="vulns-content">
+                        <section class="cve-search">
+                            <h2><i class="fas fa-search"></i> CVE Arama</h2>
+                            <div class="search-form">
+                                <input type="text" id="cve-search-input" placeholder="CVE-2023-1234 veya anahtar kelime...">
+                                <button class="btn-primary" id="search-cve">
+                                    <i class="fas fa-search"></i> Ara
+                                </button>
+                            </div>
+                            <div class="cve-results" id="cve-results">
+                                <div class="no-results">CVE araması yapın</div>
+                            </div>
+                        </section>
+                        
+                        <section class="exploit-tools">
+                            <h2><i class="fas fa-crosshairs"></i> Exploit Araçları</h2>
+                            <div class="tool-grid">
+                                <div class="tool-card" data-tool="searchsploit">
+                                    <div class="tool-icon"><i class="fas fa-database"></i></div>
+                                    <h3>SearchSploit</h3>
+                                    <p>Exploit-DB arama</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                                <div class="tool-card" data-tool="metasploit">
+                                    <div class="tool-icon"><i class="fas fa-rocket"></i></div>
+                                    <h3>Metasploit</h3>
+                                    <p>Exploit framework</p>
+                                    <button class="btn-secondary">Başlat</button>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="vuln-stats">
+                            <h2><i class="fas fa-chart-bar"></i> Zafiyet İstatistikleri</h2>
+                            <div class="stats-grid">
+                                <div class="stat-card">
+                                    <div class="stat-value" id="critical-vulns">0</div>
+                                    <div class="stat-label">Critical</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" id="high-vulns">0</div>
+                                    <div class="stat-label">High</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" id="medium-vulns">0</div>
+                                    <div class="stat-label">Medium</div>
+                                </div>
+                                <div class="stat-card">
+                                    <div class="stat-value" id="low-vulns">0</div>
+                                    <div class="stat-label">Low</div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Exploit Database -->
+                        <section class="exploit-database">
+                            <h2><i class="fas fa-database"></i> Exploit Veritabanı</h2>
+                            <div class="exploit-filters">
+                                <select id="exploit-platform">
+                                    <option value="">Tüm Platformlar</option>
+                                    <option value="linux">Linux</option>
+                                    <option value="windows">Windows</option>
+                                    <option value="web">Web Application</option>
+                                </select>
+                                <select id="exploit-type">
+                                    <option value="">Tüm Türler</option>
+                                    <option value="remote">Remote Code Execution</option>
+                                    <option value="local">Local Privilege Escalation</option>
+                                    <option value="dos">Denial of Service</option>
+                                </select>
+                            </div>
+                            <div class="exploit-list">
+                                <div class="exploit-item">
+                                    <div class="exploit-header">
+                                        <h4>Apache HTTP Server 2.4.49 - Path Traversal</h4>
+                                        <span class="exploit-id">EDB-ID: 50383</span>
+                                    </div>
+                                    <div class="exploit-details">
+                                        <span class="platform">Linux</span>
+                                        <span class="type">Remote</span>
+                                        <span class="cvss">CVSS: 7.5</span>
+                                    </div>
+                                    <div class="exploit-actions">
+                                        <button class="btn-secondary">Görüntüle</button>
+                                        <button class="btn-secondary">İndir</button>
+                                    </div>
+                                </div>
+                                
+                                <div class="exploit-item">
+                                    <div class="exploit-header">
+                                        <h4>Windows Print Spooler - Privilege Escalation</h4>
+                                        <span class="exploit-id">CVE-2021-34527</span>
+                                    </div>
+                                    <div class="exploit-details">
+                                        <span class="platform">Windows</span>
+                                        <span class="type">Local</span>
+                                        <span class="cvss">CVSS: 8.8</span>
+                                    </div>
+                                    <div class="exploit-actions">
+                                        <button class="btn-secondary">Görüntüle</button>
+                                        <button class="btn-secondary">İndir</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Vulnerability Trends -->
+                        <section class="vuln-trends">
+                            <h2><i class="fas fa-chart-line"></i> Zafiyet Trendleri</h2>
+                            <div class="trends-grid">
+                                <div class="trend-card">
+                                    <h3>Bu Ay</h3>
+                                    <div class="trend-chart">
+                                        <div class="chart-bar" style="height: 60%"></div>
+                                        <div class="chart-bar" style="height: 80%"></div>
+                                        <div class="chart-bar" style="height: 45%"></div>
+                                        <div class="chart-bar" style="height: 90%"></div>
+                                        <div class="chart-bar" style="height: 70%"></div>
+                                    </div>
+                                    <p>156 yeni zafiyet</p>
+                                </div>
+                                
+                                <div class="trend-card">
+                                    <h3>En Çok Etkilenen</h3>
+                                    <div class="affected-list">
+                                        <div class="affected-item">
+                                            <span class="product">Apache HTTP Server</span>
+                                            <span class="count">23</span>
+                                        </div>
+                                        <div class="affected-item">
+                                            <span class="product">Microsoft Windows</span>
+                                            <span class="count">19</span>
+                                        </div>
+                                        <div class="affected-item">
+                                            <span class="product">Linux Kernel</span>
+                                            <span class="count">15</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- Threat Intelligence -->
+                        <section class="threat-intel">
+                            <h2><i class="fas fa-brain"></i> Tehdit İstihbaratı</h2>
+                            <div class="intel-feeds">
+                                <div class="feed-item">
+                                    <div class="feed-source">MITRE ATT&CK</div>
+                                    <div class="feed-content">
+                                        <strong>T1059.001</strong> - PowerShell komut satırı kullanımı tespit edildi
+                                    </div>
+                                    <div class="feed-time">2 saat önce</div>
+                                </div>
+                                
+                                <div class="feed-item">
+                                    <div class="feed-source">CISA Alert</div>
+                                    <div class="feed-content">
+                                        <strong>AA24-131A</strong> - Kritik altyapı saldırıları artışta
+                                    </div>
+                                    <div class="feed-time">5 saat önce</div>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+
+                <!-- Settings Page -->
+                <div id="settings-page" class="page">
+                    <div class="page-header">
+                        <h1><i class="fas fa-sliders"></i> Ayarlar</h1>
+                        <p>Sistem yapılandırması ve tercihler</p>
+                    </div>
+                    
+                    <div class="settings-content">
+                        <section class="general-settings">
+                            <h2><i class="fas fa-cog"></i> Genel Ayarlar</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>Tema</label>
+                                    <select id="theme-select">
+                                        <option value="dark">Koyu Tema</option>
+                                        <option value="light">Açık Tema</option>
+                                        <option value="auto">Otomatik</option>
+                                    </select>
+                                </div>
+                                <div class="setting-item">
+                                    <label>Dil</label>
+                                    <select id="language-select">
+                                        <option value="tr">Türkçe</option>
+                                        <option value="en">English</option>
+                                    </select>
+                                </div>
+                                <div class="setting-item">
+                                    <label>Otomatik Yenileme</label>
+                                    <input type="checkbox" id="auto-refresh" checked>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="scan-settings">
+                            <h2><i class="fas fa-radar"></i> Tarama Ayarları</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>Varsayılan Timeout (saniye)</label>
+                                    <input type="number" id="default-timeout" value="300" min="30" max="3600">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Maksimum Eşzamanlı Tarama</label>
+                                    <input type="number" id="max-concurrent" value="5" min="1" max="20">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Sonuçları Otomatik Kaydet</label>
+                                    <input type="checkbox" id="auto-save" checked>
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="tool-paths">
+                            <h2><i class="fas fa-tools"></i> Araç Yolları</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>Nmap Yolu</label>
+                                    <input type="text" id="nmap-path" value="/usr/bin/nmap">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Nuclei Yolu</label>
+                                    <input type="text" id="nuclei-path" value="/usr/bin/nuclei">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Nikto Yolu</label>
+                                    <input type="text" id="nikto-path" value="/usr/bin/nikto">
+                                </div>
+                            </div>
+                        </section>
+                        
+                        <section class="api-settings">
+                            <h2><i class="fas fa-plug"></i> API Entegrasyonları</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>VirusTotal API Key</label>
+                                    <input type="password" id="virustotal-key" placeholder="API anahtarınızı girin">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Shodan API Key</label>
+                                    <input type="password" id="shodan-key" placeholder="API anahtarınızı girin">
+                                </div>
+                                <div class="setting-item">
+                                    <label>CVE Details API</label>
+                                    <input type="checkbox" id="cve-api-enabled" checked>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="notification-settings">
+                            <h2><i class="fas fa-bell"></i> Bildirim Ayarları</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>Email Bildirimleri</label>
+                                    <input type="checkbox" id="email-notifications" checked>
+                                </div>
+                                <div class="setting-item">
+                                    <label>Slack Webhook URL</label>
+                                    <input type="text" id="slack-webhook" placeholder="https://hooks.slack.com/...">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Kritik Zafiyet Bildirimi</label>
+                                    <input type="checkbox" id="critical-alerts" checked>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="security-settings">
+                            <h2><i class="fas fa-shield-alt"></i> Güvenlik Ayarları</h2>
+                            <div class="settings-form">
+                                <div class="setting-item">
+                                    <label>2FA Zorunlu</label>
+                                    <input type="checkbox" id="force-2fa">
+                                </div>
+                                <div class="setting-item">
+                                    <label>Oturum Timeout (dakika)</label>
+                                    <input type="number" id="session-timeout" value="30" min="5" max="1440">
+                                </div>
+                                <div class="setting-item">
+                                    <label>IP Whitelist</label>
+                                    <textarea id="ip-whitelist" placeholder="192.168.1.0/24&#10;10.0.0.0/8"></textarea>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="backup-settings">
+                            <h2><i class="fas fa-database"></i> Yedekleme & Geri Yükleme</h2>
+                            <div class="backup-controls">
+                                <div class="backup-item">
+                                    <h3>Otomatik Yedekleme</h3>
+                                    <div class="backup-schedule">
+                                        <select id="backup-frequency">
+                                            <option value="daily">Günlük</option>
+                                            <option value="weekly">Haftalık</option>
+                                            <option value="monthly">Aylık</option>
+                                        </select>
+                                        <input type="time" id="backup-time" value="02:00">
+                                    </div>
+                                </div>
+                                <div class="backup-actions">
+                                    <button class="btn-primary" id="create-backup">
+                                        <i class="fas fa-download"></i> Manuel Yedek Al
+                                    </button>
+                                    <button class="btn-secondary" id="restore-backup">
+                                        <i class="fas fa-upload"></i> Yedeği Geri Yükle
+                                    </button>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="system-info">
+                            <h2><i class="fas fa-info-circle"></i> Sistem Bilgileri</h2>
+                            <div class="info-grid">
+                                <div class="info-card">
+                                    <h3>RedOps Sürümü</h3>
+                                    <p>v1.0.0-beta</p>
+                                </div>
+                                <div class="info-card">
+                                    <h3>Python Sürümü</h3>
+                                    <p>3.11.0</p>
+                                </div>
+                                <div class="info-card">
+                                    <h3>Veritabanı</h3>
+                                    <p>SQLite 3.40.0</p>
+                                </div>
+                                <div class="info-card">
+                                    <h3>Uptime</h3>
+                                    <p>2d 14h 32m</p>
+                                </div>
+                            </div>
+                        </section>
+
+                        <div class="settings-actions">
+                            <button class="btn-primary" id="save-settings">
+                                <i class="fas fa-save"></i> Ayarları Kaydet
+                            </button>
+                            <button class="btn-secondary" id="reset-settings">
+                                <i class="fas fa-undo"></i> Varsayılana Sıfırla
+                            </button>
+                            <button class="btn-secondary" id="export-settings">
+                                <i class="fas fa-file-export"></i> Ayarları Dışa Aktar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <!-- Scan Detail Modal -->
+    <div id="scan-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">Tarama Detayları</h3>
+                <span class="close">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="tabs">
+                    <button class="tab-button active" data-tab="logs"><i class="fas fa-terminal"></i> Loglar</button>
+                    <button class="tab-button" data-tab="results"><i class="fas fa-file-alt"></i> Sonuçlar</button>
+                </div>
+                <div class="scan-info">
+                    <div class="info-row">
+                        <strong>Araç:</strong> <span id="modal-tool"></span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Hedef:</strong> <span id="modal-target"></span>
+                    </div>
+                    <div class="info-row">
+                        <strong>Durum:</strong> <span id="modal-status"></span>
+                    </div>
+                    <div class="info-row">
+                        <strong>İlerleme:</strong>
+                        <div class="progress-bar">
+                            <div id="modal-progress" class="progress-fill"></div>
+                        </div>
+                        <span id="modal-progress-text">0%</span>
+                    </div>
+                </div>
+                <div class="logs-section">
+                    <h4><i class="fas fa-terminal"></i> Canlı Loglar</h4>
+                    <div id="logs-container" class="logs-container">
+                        <div class="log-entry">
+                            <span class="timestamp">Bekleniyor...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="results-section" id="results-section" style="display: none;">
+                    <h4><i class="fas fa-file-alt"></i> Sonuçlar</h4>
+                    <div id="results-container" class="results-container">
+                        <pre id="results-content"></pre>
+                    </div>
+                    <div class="results-actions">
+                        <button id="download-results" class="btn-secondary">
+                            <i class="fas fa-download"></i> İndir
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
